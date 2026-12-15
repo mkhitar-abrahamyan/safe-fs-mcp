@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.safe-fs-trash/
+*.log

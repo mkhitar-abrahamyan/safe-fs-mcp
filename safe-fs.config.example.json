@@ -1,0 +1,44 @@
+{
+  "roots": {
+    "app": {
+      "path": "C:/path/to/your/ai-repo",
+      "readOnly": false,
+      "deleteMode": "trash"
+    },
+    "docs": {
+      "path": "C:/path/to/shared-docs",
+      "readOnly": true
+    }
+  },
+  "readOnly": false,
+  "deleteMode": "trash",
+  "maxFileSizeBytes": 5242880,
+  "maxDepth": 10,
+  "maxWritesPerSession": 200,
+  "maxDeletesPerSession": 50,
+  "maxTrashBytes": 104857600,
+  "blockHardlinks": true,
+  "respectGitignore": true,
+  "redactSecrets": true,
+  "auditLogPath": "C:/path/to/logs/safe-fs-audit.jsonl",
+  "allowedActions": {
+    "git_status": {
+      "command": "git",
+      "args": ["status", "--short"],
+      "description": "Show git working tree status",
+      "timeoutMs": 10000
+    },
+    "test_docker": {
+      "command": "npm",
+      "args": ["test"],
+      "description": "Run tests inside an isolated network-disabled Docker container",
+      "timeoutMs": 60000,
+      "docker": {
+        "image": "node:22-alpine",
+        "network": "none",
+        "memory": "512m",
+        "cpus": "1.0"
+      }
+    }
+  }
+}
