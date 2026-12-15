@@ -76,9 +76,12 @@ function globToRegExp(pattern: string): RegExp {
 
 export class PathSandbox {
   readonly rootRealPath: string;
+  readonly rootConfiguredPath: string;
   readonly config: SandboxConfig;
   private readonly normalizedRoot: string;
   private readonly normalizedRootWithSep: string;
+  private readonly normalizedConfiguredRoot: string;
+  private readonly normalizedConfiguredRootWithSep: string;
   private readonly denyMatchers: Array<{ pattern: string; regex: RegExp; hasSlash: boolean }>;
   private writeCount = 0;
   private deleteCount = 0;
@@ -92,19 +95,25 @@ export class PathSandbox {
       throw new Error(`Sandbox root path is not a directory: ${config.rootDir}`);
     }
 
-    const realRoot = fs.realpathSync(config.rootDir);
+    const configuredRoot = path.resolve(config.rootDir);
+    const realRoot = fs.realpathSync(configuredRoot);
     if (isFilesystemRoot(realRoot)) {
       throw new Error(
         `Refusing to use filesystem root "${realRoot}" as sandbox root. Point to a specific project folder instead.`
       );
     }
 
+    this.rootConfiguredPath = configuredRoot;
     this.rootRealPath = realRoot;
     this.config = config;
     this.normalizedRoot = normalizeForCompare(realRoot);
     this.normalizedRootWithSep = this.normalizedRoot.endsWith(path.sep)
       ? this.normalizedRoot
       : this.normalizedRoot + path.sep;
+    this.normalizedConfiguredRoot = normalizeForCompare(configuredRoot);
+    this.normalizedConfiguredRootWithSep = this.normalizedConfiguredRoot.endsWith(path.sep)
+      ? this.normalizedConfiguredRoot
+      : this.normalizedConfiguredRoot + path.sep;
 
     this.denyMatchers = config.denyPatterns.map((pattern) => ({
       pattern,
@@ -171,12 +180,24 @@ export class PathSandbox {
     this.validateRawInput(inputPath);
 
     const trimmed = inputPath.trim();
-    const candidate =
-      trimmed === "" || trimmed === "."
-        ? this.rootRealPath
-        : path.isAbsolute(trimmed)
-          ? path.resolve(trimmed)
-          : path.resolve(this.rootRealPath, trimmed);
+    let candidate: string;
+    if (trimmed === "" || trimmed === ".") {
+      candidate = this.rootRealPath;
+    } else if (path.isAbsolute(trimmed)) {
+      const resolvedAbs = path.resolve(trimmed);
+      const normAbs = normalizeForCompare(resolvedAbs);
+      // Handle symlinked root aliases (e.g. macOS /var/folders -> /private/var/folders)
+      if (normAbs === this.normalizedConfiguredRoot) {
+        candidate = this.rootRealPath;
+      } else if (normAbs.startsWith(this.normalizedConfiguredRootWithSep)) {
+        const relFromConfigured = path.relative(this.rootConfiguredPath, resolvedAbs);
+        candidate = path.resolve(this.rootRealPath, relFromConfigured);
+      } else {
+        candidate = resolvedAbs;
+      }
+    } else {
+      candidate = path.resolve(this.rootRealPath, trimmed);
+    }
 
     // 1. Lexical containment check
     if (!this.isInsideRoot(candidate)) {
