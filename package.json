@@ -41,6 +41,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "prepare": "npm run build",
     "start": "node dist/index.js",
     "test": "node --test dist/test/sandbox.test.js dist/test/mcp-e2e.test.js dist/test/pii.test.js",
     "check": "npm run build && npm test"
