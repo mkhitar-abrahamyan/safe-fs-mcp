@@ -1,6 +1,6 @@
 {
   "name": "safe-fs-mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Strict root-jailed MCP server for safe AI file access and allowlisted actions",
   "license": "MIT",
   "repository": {
@@ -26,13 +26,23 @@
   ],
   "type": "module",
   "main": "dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./lib": {
+      "types": "./dist/lib.d.ts",
+      "default": "./dist/lib.js"
+    }
+  },
   "bin": {
     "safe-fs-mcp": "dist/index.js"
   },
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "node --test dist/test/sandbox.test.js dist/test/mcp-e2e.test.js",
+    "test": "node --test dist/test/sandbox.test.js dist/test/mcp-e2e.test.js dist/test/pii.test.js",
     "check": "npm run build && npm test"
   },
   "dependencies": {
